@@ -11,6 +11,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var cancellables = Set<AnyCancellable>()
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        // 常驻菜单栏应用：禁止系统自动终止/突然终止（无窗口时 macOS 会将其标记为可回收）
+        ProcessInfo.processInfo.disableAutomaticTermination("LinkRouter must stay resident")
+        ProcessInfo.processInfo.disableSuddenTermination()
+
         // 在 WillFinishLaunching 阶段注册 GURL AppleEvent，确保冷启动点开链接也能第一时间捕获发送方 PID
         NSAppleEventManager.shared().setEventHandler(
             self,

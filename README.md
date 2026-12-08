@@ -21,6 +21,8 @@ zsh install.sh
 
 启动后在设置窗口顶部点击 **设为系统默认浏览器**，并在系统弹窗中确认即可生效。
 
+> **注意**：若使用带内置浏览器面板的应用（如 Antigravity 桌面版），需在该应用的 `Settings → Browser` 中将 `Open Links In` 设为 `External Browser`（或按住 `⌘` 点击链接），链接才会交由系统默认浏览器与 LinkRouter 分流。
+
 ## 配置文件路径
 
 规则持久化保存在：
