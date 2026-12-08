@@ -46,6 +46,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
+    private var lastHandledURLTime: Date = .distantPast
+    private var lastHandledURLString: String = ""
+
     // MARK: - 拦截 http/https 打开事件并提取发送方进程 PID
 
     @objc private func handleGetURLEvent(_ event: NSAppleEventDescriptor, withReplyEvent replyEvent: NSAppleEventDescriptor) {
@@ -55,6 +58,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
               let url = URL(string: urlString) else {
             return
         }
+
+        lastHandledURLTime = Date()
+        lastHandledURLString = urlString
 
         // keySenderPIDAttr ('spid') 包含触发该链接点击事件的源进程 PID
         var senderPID: pid_t? = nil
@@ -66,6 +72,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         RouterStore.shared.route(url: url, senderPID: senderPID)
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        didReceiveURLEventOnLaunch = true
+        let now = Date()
+        for url in urls {
+            // 若 0.2s 内已由 handleGetURLEvent 处理过同一 URL，跳过避免重复打开
+            if url.absoluteString == lastHandledURLString && now.timeIntervalSince(lastHandledURLTime) < 0.2 {
+                continue
+            }
+            RouterStore.shared.route(url: url, senderPID: nil)
+        }
     }
 
     // MARK: - 菜单栏图标与快捷菜单

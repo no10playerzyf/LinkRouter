@@ -9,6 +9,10 @@ if [[ ! -d "$APP_SRC" ]]; then
     zsh "$PROJECT_DIR/build.sh"
 fi
 
+echo "==> 停止正在运行的旧版进程（如有）..."
+killall LinkRouter 2>/dev/null || true
+sleep 0.3
+
 echo "==> 复制 LinkRouter.app 到 /Applications ..."
 rm -rf "$APP_DST"
 cp -R "$APP_SRC" "$APP_DST"

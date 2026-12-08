@@ -45,8 +45,16 @@ func runVerification() {
     let myPID = getpid()
     if let resolved = ProcessResolver.resolveSourceApp(senderPID: myPID, lastActiveExternalApp: nil) {
         print("[PASS] 父进程链实时溯源成功：PID \(myPID) -> \(resolved.appName) (\(resolved.bundleID)) via \(resolved.resolutionMethod)")
-    } else {
-        print("[INFO] 当前父进程不在 .app 包内（无前台 GUI 环境）")
+    }
+
+    // 测试 6：回归验证 CoreServicesUIAgent / WebKit 系统代发进程必须被过滤并回退到真实前台/顶层应用
+    for sysApp in NSWorkspace.shared.runningApplications {
+        if let bid = sysApp.bundleIdentifier, (bid == "com.apple.coreservices.uiagent" || bid == "com.apple.WebKit.Networking") {
+            let res = ProcessResolver.resolveSourceApp(senderPID: sysApp.processIdentifier, lastActiveExternalApp: nil)
+            assert(res?.bundleID != bid, "系统代发进程 \(bid) 绝不能被误判为来源应用！")
+            print("[PASS] 系统代发进程已过滤：senderPID=\(sysApp.processIdentifier)(\(bid)) -> 回退识别为 \(res?.appName ?? "nil") (\(res?.bundleID ?? "nil")) via \(res?.resolutionMethod ?? "nil")")
+            break
+        }
     }
 }
 

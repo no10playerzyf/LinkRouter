@@ -50,7 +50,9 @@ final class RouterStore: ObservableObject {
 
     private func observeWorkspaceActivation() {
         if let front = NSWorkspace.shared.frontmostApplication,
-           front.bundleIdentifier != selfBundleID {
+           front.activationPolicy == .regular,
+           let bid = front.bundleIdentifier,
+           !ProcessResolver.isSystemBroker(bundleID: bid, bundleOrExecPath: front.bundleURL?.path) {
             lastActiveExternalApp = front
         }
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -60,7 +62,9 @@ final class RouterStore: ObservableObject {
         ) { [weak self] note in
             guard let self = self else { return }
             if let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-               app.bundleIdentifier != self.selfBundleID {
+               app.activationPolicy == .regular,
+               let bid = app.bundleIdentifier,
+               !ProcessResolver.isSystemBroker(bundleID: bid, bundleOrExecPath: app.bundleURL?.path) {
                 Task { @MainActor in
                     self.lastActiveExternalApp = app
                 }
@@ -139,7 +143,7 @@ final class RouterStore: ObservableObject {
         let sanitized = Self.sanitizeURLForLog(url)
         let sourceText: String
         if let src = sourceInfo {
-            sourceText = "\(src.appName) (\(src.bundleID))"
+            sourceText = "\(src.appName) (\(src.bundleID)) [\(src.resolutionMethod)]"
         } else {
             sourceText = "未知来源"
         }
